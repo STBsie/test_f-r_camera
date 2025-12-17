@@ -1,0 +1,46 @@
+
+import cv2
+import datetime
+
+def main():
+    # Haar-Cascade für Gesichter laden (liegt im OpenCV-Installationspfad)
+    face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+    if face_cascade.empty():
+        print("Fehler: Haar-Cascade konnte nicht geladen werden.")
+        return
+
+    # Webcam öffnen (0 = Standardkamera; unter Windows hilft CAP_DSHOW oft)
+    cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
+    if not cap.isOpened():
+        print("Konnte die Kamera nicht öffnen. Prüfe Kamera-Berechtigungen oder nutze Index 1/2.")
+        return
+
+    overlay_text = "Gesichtserkennung aktiv"
+
+    while True:
+        ok,        ok, frame = cap.read()
+        if not ok:
+            print("Kein Frame erhalten.")
+            break
+
+        # Graustufen – die Cascade arbeitet damit besser/fixer
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+
+        # Gesichter erkennen
+        faces = face_cascade.detectMultiScale(
+            gray,
+            scaleFactor=1.1,    # größer -> schneller, kleiner -> genauer, langsamer
+            minNeighbors=5,     # größer -> weniger false positives
+            minSize=(80, 80)    # Mindestgröße des Gesichts
+        )
+
+        # Rahmen & Label zeichnen
+        for (x, y, w, h) in faces:
+            cv2.rectangle(frame, (x, y), (x + w, y + h), (0, 200, 0), 2)
+            cv2.putText(frame, "Gesicht", (x, max(20, y - 6)),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 200, 0), 2, cv2.LINE_AA)
+
+        # Text-Overlay (z. B. oben links + Uhrzeit)
+        ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        cv2.putText(frame, overlay_text, (20, 35),
+
